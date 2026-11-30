@@ -7,7 +7,7 @@ import { toLocalInput, fromLocalInput, slideStatus, humanDuration } from './date
 export default function Playlist({ device, creations, defaultSeconds, onChange }) {
   const [error, setError] = useState('')
   const slides = device.slides
-  const usable = creations.filter((c) => !c.is_template)
+  const usable = creations.filter((c) => !c.is_template && !slides.some((s) => s.creation_id === c.id))
   const active = slides.filter((s) => slideStatus(s).key === 'on')
   const cycle = active.length > 1 ? active.reduce((sum, s) => sum + (s.duration_seconds ?? defaultSeconds), 0) : 0
 
@@ -79,10 +79,12 @@ export default function Playlist({ device, creations, defaultSeconds, onChange }
         )
       })}
 
-      <select value="" onChange={(e) => e.target.value && run(() => api.addSlide(device.id, { creation_id: Number(e.target.value) }))}>
-        <option value="">+ Ajouter un slide…</option>
-        {usable.map((c) => <option key={c.id} value={c.id}>{c.name}{c.png_hash ? '' : ' (pas encore enregistrée)'}</option>)}
-      </select>
+      {usable.length > 0 && (
+        <select value="" onChange={(e) => e.target.value && run(() => api.addSlide(device.id, { creation_id: Number(e.target.value) }))}>
+          <option value="">+ Ajouter un slide…</option>
+          {usable.map((c) => <option key={c.id} value={c.id}>{c.name}{c.png_hash ? '' : ' (pas encore enregistrée)'}</option>)}
+        </select>
+      )}
     </div>
   )
 }

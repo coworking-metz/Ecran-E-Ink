@@ -312,6 +312,7 @@ export const MORE_TEMPLATES = [
         text('title', 'Titre', 'Lorem ipsum dolor sit'),
         text('date', 'Date', '2026-05-23', 'date'),
         text('time', 'Heure de début', '10:00', 'time'),
+        text('ptitle', 'Titre du programme', 'Au programme'),
         text('p1', 'Programme 1', 'Lorem ipsum dolor'),
         text('p2', 'Programme 2', 'Consectetur adipiscing'),
         text('p3', 'Programme 3', 'Sed do eiusmod tempor'),
@@ -323,7 +324,7 @@ export const MORE_TEMPLATES = [
       b.image('icone', 1030, 35, { h: 110 })
       b.rect(70, 160, 800, 100, C.ink)
       b.text('', 95, 183, 760, { size: 40, font: F.title, fill: C.white, bind: bind('{date|long} {time|des}', true), fit: { lines: 1, min: 24 } })
-      b.text('AU PROGRAMME', 70, 305, 700, { size: 30, font: F.title })
+      b.text('', 70, 305, 700, { size: 30, font: F.title, bind: bind('{ptitle}', true), fit: { lines: 1, min: 20 } })
       ;['p1', 'p2', 'p3'].forEach((k, i) => bullet(b, 80, 355 + i * 80, 760, 40, `{${k}}`))
       b.text('', 70, 625, 760, { size: 34, bind: bind('{note}'), fit: { lines: 3, min: 22 } })
       b.qr(900, 300, 250, 'https://example.com', '{url}')
