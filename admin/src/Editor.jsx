@@ -277,10 +277,19 @@ export default function Editor({ id }) {
         </label>
         <label className="check"><input type="checkbox" checked={preview} onChange={(e) => setPreview(e.target.checked)} /> Aperçu e-ink</label>
         <button onClick={downloadPng}>Exporter PNG</button>
-        <select value="" onChange={(e) => publish(e.target.value)}>
-          <option value="">Ajouter à la playlist de…</option>
-          {devices.map((d) => <option key={d.id} value={d.id}>{d.name}{d.slides.some((s) => s.creation_id === Number(id)) ? ' (déjà dedans)' : ''}</option>)}
-        </select>
+        {(() => {
+          const inList = (d) => d.slides.some((s) => s.creation_id === Number(id))
+          const free = devices.filter((d) => !inList(d))
+          if (devices.length === 0) return null
+          if (free.length === 0) return <a className="muted status" href="#/devices" title="Réglages (durée, dates) dans la page Écrans">✓ Dans la playlist{devices.length > 1 ? ' de tous les écrans' : ''}</a>
+          if (free.length === 1) return <button onClick={() => publish(free[0].id)}>Ajouter à la playlist{devices.length > 1 ? ` de ${free[0].name}` : ''}</button>
+          return (
+            <select value="" onChange={(e) => publish(e.target.value)}>
+              <option value="">Ajouter à la playlist de…</option>
+              {free.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          )
+        })()}
         <button className="primary" onClick={save}>Enregistrer</button>
       </header>
 
