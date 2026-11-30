@@ -29,7 +29,7 @@ export default function Templates() {
 
   return (
     <>
-      <p><a href="#/settings">← Options</a></p>
+      <p><a href="#/settings/templates">← Options</a></p>
       <div className="row between">
         <h2>Templates {rendering && <span className="muted" style={{ fontSize: 12, fontWeight: 400 }}>— génération des aperçus…</span>}</h2>
         <span className="row" style={{ gap: 8 }}>

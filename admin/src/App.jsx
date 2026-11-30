@@ -48,10 +48,17 @@ function Login({ sso, onPasswordOk }) {
 
 const parseHash = () => {
   // Page d'accueil : les écrans.
-  const [, rawPage = 'devices', id, mode] = location.hash.split('/')
-  // Le calibrage est une section de la page Options (ancien lien conservé).
+  const [, rawPage = 'devices', third, fourth] = location.hash.split('/')
+  // L'ancien lien #/calibration ouvre l'onglet Calibrage des Options.
   const page = rawPage === 'calibration' ? 'settings' : rawPage
-  return { page, id: id ? Number(id) : null, mode: mode ?? null }
+  // `#/editor/<id>[/template]`, `#/settings/<onglet>` ou `#/settings/<n° d'écran>` (écran mis en évidence).
+  const numeric = third && /^\d+$/.test(third)
+  return {
+    page,
+    id: numeric ? Number(third) : null,
+    tab: rawPage === 'calibration' ? 'calibration' : page === 'settings' && third && !numeric ? third : null,
+    mode: page === 'editor' ? fourth ?? null : null,
+  }
 }
 
 export default function App() {
@@ -105,7 +112,7 @@ export default function App() {
         {user && <span className="muted">{user.name}</span>}
         <button onClick={logout}>Déconnexion</button>
       </header>
-      <main>{route.page === 'creations' ? <Creations /> : route.page === 'settings' ? <Settings focusId={route.id} /> : route.page === 'templates' ? <Templates /> : <Devices />}</main>
+      <main>{route.page === 'creations' ? <Creations /> : route.page === 'settings' ? <Settings tab={route.tab ?? 'screens'} focusId={route.id} /> : route.page === 'templates' ? <Templates /> : <Devices />}</main>
     </div>
   )
 }
