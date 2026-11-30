@@ -115,7 +115,7 @@ export default function Editor({ id }) {
   const fileRef = useRef(null)
 
   useEffect(() => {
-    // Le canvas = écran moins les marges du passe-partout (page Calibrage). Une scène conçue à une autre taille
+    // Le canvas = écran moins les marges du passe-partout (page Options, section Calibrage). Une scène conçue à une autre taille
     // (anciens slides, templates en 1200 × 825) est remise à l'échelle à l'ouverture.
     Promise.all([api.creation(id), api.settings()]).then(([c, st]) => {
       const fitted = fitScene(c.scene, st.canvas.width, st.canvas.height)

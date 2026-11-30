@@ -5,6 +5,7 @@ const SIDES = [['top', 'Haut'], ['right', 'Droite'], ['bottom', 'Bas'], ['left',
 const clamp = (v) => Math.max(0, Math.min(200, Number.isFinite(v) ? v : 0))
 
 // Réglage du passe-partout : marges noires autour de l'image affichée, valables pour tous les slides.
+// Section de la page Options.
 export default function Calibration() {
   const [settings, setSettings] = useState(null)
   const [margins, setMargins] = useState({ top: 0, right: 0, bottom: 0, left: 0 })
@@ -37,7 +38,6 @@ export default function Calibration() {
 
   return (
     <>
-      <h2>Calibrage de l'écran</h2>
       <p className="muted">
         Le passe-partout recouvre le bord de la dalle. Ajoute une marge noire de chaque côté pour que l'image corresponde à ce qui est
         réellement visible. Ce réglage s'applique à <strong>tous les slides</strong> : leur canvas dans l'éditeur est simplement un peu plus petit.

@@ -176,3 +176,8 @@ label.check.inline { margin: 0 0 6px; }
 .menu-list button { display: block; width: 100%; text-align: left; border: 0; border-radius: 6px; }
 .menu-list button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
 .device-edit { display: flex; flex-direction: column; gap: 10px; padding: 10px 0 4px; border-top: 1px solid var(--border); }
+
+/* Page Options : sections (Diffusion, Calibrage de l'écran) */
+.options-section { margin-top: 28px; }
+.options-section > h3 { font-size: 16px; padding-bottom: 6px; margin-bottom: 10px; border-bottom: 1px solid var(--border); }
+.options-section .calib { margin-top: 8px; }

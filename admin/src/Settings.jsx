@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from './api.js'
+import Calibration from './Calibration.jsx'
 import { humanDuration } from './dates.js'
 
 export default function Settings() {
@@ -17,6 +18,8 @@ export default function Settings() {
   return (
     <>
       <h2>Options</h2>
+      <section className="options-section" aria-labelledby="options-broadcast">
+        <h3 id="options-broadcast">Diffusion</h3>
       <div className="card settings">
         <label>Durée d'affichage par défaut d'un slide (secondes)
           <input type="number" min="30" step="10" defaultValue={settings.default_slide_seconds} key={settings.default_slide_seconds}
@@ -33,6 +36,12 @@ export default function Settings() {
         <p className="muted">Chaque changement de slide rafraîchit l'écran e-ink (≈ 2 s avec un flash). Des durées longues (≥ 1 min) ménagent la dalle.</p>
         {status && <p className={status.startsWith('Erreur') ? 'error' : 'muted'}>{status}</p>}
       </div>
+      </section>
+
+      <section className="options-section" aria-labelledby="options-calibration">
+        <h3 id="options-calibration">Calibrage de l'écran</h3>
+        <Calibration />
+      </section>
     </>
   )
 }

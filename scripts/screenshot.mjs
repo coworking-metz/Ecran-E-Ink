@@ -3,7 +3,7 @@
 //   node scripts/screenshot.mjs <route> <sortie.png> [--wait 4000] [--size 1500x900] [--seed demo] [--copy-previews <dossier>]
 //   exemples de routes : /creations   /devices   /settings   /editor/3
 // --seed demo          crée un écran avec une playlist d'exemple (slides actifs, à venir, terminé, désactivé)
-// --seed margins       applique des marges de passe-partout d'exemple (page Calibrage, canvas réduit de l'éditeur)
+// --seed margins       applique des marges de passe-partout d'exemple (page Options, section Calibrage, canvas réduit de l'éditeur)
 // --copy-previews dir  copie les PNG des templates générées par la page Créations (attendre assez longtemps)
 // Chrome : variable CHROME, sinon google-chrome / chromium détectés dans le PATH. Build préalable : npm run build.
 import { spawn, execFileSync } from 'node:child_process'

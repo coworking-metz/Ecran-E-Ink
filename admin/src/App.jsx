@@ -4,7 +4,6 @@ import Creations from './Creations.jsx'
 import Editor from './Editor.jsx'
 import Devices from './Devices.jsx'
 import Settings from './Settings.jsx'
-import Calibration from './Calibration.jsx'
 
 const AUTH_ERRORS = {
   forbidden: "Ce compte n'a pas les droits d'administration de l'outil.",
@@ -48,7 +47,9 @@ function Login({ sso, onPasswordOk }) {
 
 const parseHash = () => {
   // Page d'accueil : les écrans.
-  const [, page = 'devices', id] = location.hash.split('/')
+  const [, rawPage = 'devices', id] = location.hash.split('/')
+  // Le calibrage est une section de la page Options (ancien lien conservé).
+  const page = rawPage === 'calibration' ? 'settings' : rawPage
   return { page, id: id ? Number(id) : null }
 }
 
@@ -98,13 +99,12 @@ export default function App() {
         <nav>
           <a href="#/devices" className={route.page === 'devices' ? 'active' : ''}>Écrans</a>
           <a href="#/creations" className={route.page === 'creations' ? 'active' : ''}>Créations</a>
-          <a href="#/calibration" className={route.page === 'calibration' ? 'active' : ''}>Calibrage</a>
           <a href="#/settings" className={route.page === 'settings' ? 'active' : ''}>Options</a>
         </nav>
         {user && <span className="muted">{user.name}</span>}
         <button onClick={logout}>Déconnexion</button>
       </header>
-      <main>{route.page === 'creations' ? <Creations /> : route.page === 'settings' ? <Settings /> : route.page === 'calibration' ? <Calibration /> : <Devices />}</main>
+      <main>{route.page === 'creations' ? <Creations /> : route.page === 'settings' ? <Settings /> : <Devices />}</main>
     </div>
   )
 }
