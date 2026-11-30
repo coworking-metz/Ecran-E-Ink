@@ -102,11 +102,11 @@ test('profil illisible ou sans identifiant : refusé', async () => {
   }
 })
 
-test('la session dure 24 h au plus (un administrateur rétrogradé ne garde pas l’accès une semaine)', async () => {
+test('la session dure 30 jours au plus (un administrateur rétrogradé perd l’accès à l’expiration)', async () => {
   const { session } = await connect(admin)
   const maxAge = Number(/Max-Age=(\d+)/.exec(session)[1])
-  assert.ok(maxAge <= 86400, `Max-Age = ${maxAge} s`)
-  assert.ok(maxAge > 3600)
+  assert.ok(maxAge <= 30 * 86400, `Max-Age = ${maxAge} s`)
+  assert.ok(maxAge > 29 * 86400)
   assert.match(session, /HttpOnly/)
   assert.match(session, /SameSite=Lax/)
 })

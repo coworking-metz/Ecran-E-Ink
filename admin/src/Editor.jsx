@@ -244,6 +244,7 @@ export default function Editor({ id }) {
 
   if (!scene) return <p style={{ padding: 24 }}>Chargement…</p>
 
+  const coarse = window.matchMedia('(pointer: coarse)').matches
   const back = () => { if (!dirty || confirm('Modifications non enregistrées. Quitter ?')) location.hash = '#/creations' }
   const brandAssets = assets.filter((a) => a.brand_key)
   const myAssets = assets.filter((a) => !a.brand_key)
@@ -351,6 +352,8 @@ export default function Editor({ id }) {
                   <Transformer
                     ref={trRef}
                     rotateEnabled
+                    anchorSize={coarse ? 24 : 10}
+                    rotateAnchorOffset={coarse ? 36 : 50}
                     keepRatio={selected?.type === 'image' || selected?.type === 'qr'}
                     enabledAnchors={selected?.type === 'text' ? ['middle-left', 'middle-right'] : undefined}
                     boundBoxFunc={(o, n) => (n.width < 10 || n.height < 10 ? o : n)}

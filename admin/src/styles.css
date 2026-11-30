@@ -123,3 +123,45 @@ label.check.inline { margin: 0 0 6px; }
 .device-status { padding: 4px 0; }
 .show-now { margin-left: 8px; }
 .show-now:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Mobile et tablette */
+.topbar { flex-wrap: wrap; }
+.editor .name { flex: 0 1 220px; min-width: 0; }
+@media (max-width: 800px) {
+  /* 16 px minimum : sinon iOS zoome sur le champ à la prise de focus */
+  button, select, input, textarea { font-size: 16px; }
+  button, select { min-height: 40px; }
+  input[type=checkbox] { width: 20px; height: 20px; }
+  .swatch { width: 32px; height: 32px; }
+  main { padding: 16px 12px; }
+
+  .topbar { gap: 8px 12px; padding: 8px 12px; }
+  .topbar nav { order: 3; flex: 1 0 100%; gap: 16px; overflow-x: auto; white-space: nowrap; }
+  .topbar nav a { padding: 8px 0; }
+  .topbar .spacer { display: none; }
+  .topbar > strong { flex: 1; }
+
+  .form { grid-template-columns: 1fr; }
+  .calib-fields { grid-template-columns: 1fr; }
+  .row.between { flex-wrap: wrap; }
+
+  .slide { flex-direction: column; }
+  .slide-thumb { width: 100%; max-width: 320px; }
+  .slide-fields input[type=number] { width: 100%; }
+  .slide-fields label { flex: 1 1 140px; }
+  .slide-actions { margin-left: 0; flex-wrap: wrap; }
+  .show-now { margin-left: 0; }
+
+  /* Éditeur : le canvas reste visible en haut, les panneaux défilent dessous */
+  .editor { height: auto; min-height: 100vh; }
+  .editor .name { flex: 1 1 100%; order: -1; }
+  .editor-body, .editor-body.form-mode { display: flex; flex-direction: column; }
+  .canvas-area { order: 1; position: sticky; top: 0; z-index: 5; height: 42vh; min-height: 220px; border-bottom: 1px solid var(--border); }
+  aside.right { order: 2; }
+  aside.left { order: 3; }
+  aside.left, aside.right { border: 0; border-top: 1px solid var(--border); overflow: visible; }
+  .assets { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  .asset .x { opacity: 1; }
+  .layers li { padding: 10px 8px; }
+  .layers .icons button { padding: 0 12px; }
+}

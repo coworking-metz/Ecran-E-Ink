@@ -51,9 +51,9 @@ Pi (Bearer = token du device) : `GET /api/device/current` → `{hash, image_url,
 - Les assertions de pixel de `server/test/screen.test.js` sont au pixel près : un décalage d'un pixel doit faire échouer.
 
 ### SSO WordPress (`server/src/auth.js`)
-- Flux **Authorization Code + PKCE (S256), client public sans secret**, entièrement côté serveur : les jetons WordPress ne vont jamais au navigateur, qui ne reçoit qu'un cookie de session signé (HMAC-SHA256, `HttpOnly`, `SameSite=Lax`, `Secure` en HTTPS, 7 jours par défaut).
+- Flux **Authorization Code + PKCE (S256), client public sans secret**, entièrement côté serveur : les jetons WordPress ne vont jamais au navigateur, qui ne reçoit qu'un cookie de session signé (HMAC-SHA256, `HttpOnly`, `SameSite=Lax`, `Secure` en HTTPS, 30 jours par défaut).
 - Prérequis côté WordPress (plugin WP OAuth Server) : un client **sans secret**, grant `authorization_code`, avec comme redirect URI `<PUBLIC_URL>/api/auth/callback`.
-- Variables : `WP_URL`, `WP_CLIENT_ID`, `PUBLIC_URL` (URL de l'admin vue par le navigateur), `SESSION_SECRET` (`openssl rand -hex 32`), `SESSION_DAYS` (défaut **1** jour : le rôle n'est relu qu'à la connexion, un administrateur rétrogradé perd l'accès à l'expiration). Si `WP_URL`, `WP_CLIENT_ID` et `SESSION_SECRET` sont tous définis, le SSO est actif et la connexion par mot de passe est désactivée.
+- Variables : `WP_URL`, `WP_CLIENT_ID`, `PUBLIC_URL` (URL de l'admin vue par le navigateur), `SESSION_SECRET` (`openssl rand -hex 32`), `SESSION_DAYS` (défaut **30** jours : le rôle n'est relu qu'à la connexion, un administrateur rétrogradé perd l'accès à l'expiration). Si `WP_URL`, `WP_CLIENT_ID` et `SESSION_SECRET` sont tous définis, le SSO est actif et la connexion par mot de passe est désactivée.
 - Le serveur vérifie `state` (anti-CSRF de connexion), envoie le défi PKCE, puis contrôle le profil avant d'ouvrir la session. **Accès réservé aux administrateurs WordPress** : le rôle WordPress `administrator` doit figurer dans `user_roles` (`/oauth/me`) ; le champ `roles` calculé par le site (« admin », « coworker »…) n'est volontairement pas utilisé, et il n'existe aucune option pour élargir l'accès. Testé contre un faux serveur WordPress (`server/test/sso-roles.test.js`) : PKCE, client public, tous les autres rôles refusés.
 
 ### Playlist (`server/src/playlist.js`)

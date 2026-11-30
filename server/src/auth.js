@@ -9,9 +9,9 @@ const SESSION_SECRET = process.env.SESSION_SECRET || ''
 // URL publique de l'admin (celle que le navigateur voit : Vite en dev, le serveur en prod).
 // redirect_uri = PUBLIC_URL + /api/auth/callback, à enregistrer côté WordPress.
 const PUBLIC_URL = (process.env.PUBLIC_URL || 'http://localhost:5173').replace(/\/$/, '')
-// Session courte : un administrateur rétrogradé sur WordPress perd l'accès au plus tard à l'expiration (le rôle n'est
+// Durée de session : un administrateur rétrogradé sur WordPress perd l'accès au plus tard à l'expiration (le rôle n'est
 // relu qu'à la connexion).
-const SESSION_SECONDS = Number(process.env.SESSION_DAYS || 1) * 86400
+const SESSION_SECONDS = Number(process.env.SESSION_DAYS || 30) * 86400
 
 const REDIRECT_URI = `${PUBLIC_URL}/api/auth/callback`
 const SECURE = PUBLIC_URL.startsWith('https://')
