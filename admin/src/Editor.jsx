@@ -227,7 +227,7 @@ export default function Editor({ id }) {
 
   const downloadPng = () => {
     const a = document.createElement('a')
-    a.href = exportPng(); a.download = `${name || 'creation'}.png`; a.click()
+    a.href = exportPng(); a.download = `${name || 'slide'}.png`; a.click()
   }
 
   // Raccourcis : Ctrl+S, Suppr, flèches.
@@ -272,8 +272,8 @@ export default function Editor({ id }) {
   return (
     <div className="editor">
       <header className="topbar">
-        <button onClick={back}>← Créations</button>
-        <input className="name" value={name} onChange={(e) => { setName(e.target.value); setDirty(true) }} placeholder="Nom de la création" />
+        <button onClick={back}>← Slides</button>
+        <input className="name" value={name} onChange={(e) => { setName(e.target.value); setDirty(true) }} placeholder="Nom du slide" />
         {isTemplate && <span className="badge">Template</span>}
         <span className="muted status">{dirty ? 'Modifié • ' : ''}{status}</span>
         <span className="spacer" />
@@ -283,7 +283,7 @@ export default function Editor({ id }) {
             <button className={mode === 'layers' ? 'on' : ''} onClick={() => setMode('layers')}>Calques</button>
           </span>
         )}
-        <label className="check" title="Les templates sont proposés dans la liste pour créer de nouvelles créations">
+        <label className="check" title="Les templates sont proposés dans la liste pour créer de nouveaux slides">
           <input type="checkbox" checked={isTemplate} onChange={(e) => { setIsTemplate(e.target.checked); setDirty(true) }} /> Template
         </label>
         <label className="check"><input type="checkbox" checked={preview} onChange={(e) => setPreview(e.target.checked)} /> Aperçu e-ink</label>

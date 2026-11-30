@@ -167,7 +167,8 @@ label.check.inline { margin: 0 0 6px; }
 }
 
 /* Carte écran : en-tête compact + menu « … » ; les réglages se déplient via « Éditer l'écran » */
-.device-head { align-items: center; }
+.device-head { align-items: flex-start; }
+.device-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .device-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .device-name { font-size: 16px; }
 .menu { position: relative; }
@@ -181,3 +182,11 @@ label.check.inline { margin: 0 0 6px; }
 .options-section { margin-top: 28px; }
 .options-section > h3 { font-size: 16px; padding-bottom: 6px; margin-bottom: 10px; border-bottom: 1px solid var(--border); }
 .options-section .calib { margin-top: 8px; }
+.menu-list { min-width: 250px; max-height: 60vh; overflow-y: auto; }
+.menu-label { padding: 6px 10px 2px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.menu-empty { padding: 6px 10px; font-size: 12px; }
+.menu-sep { height: 1px; margin: 4px 0; background: var(--border); }
+.menu-list button:disabled { opacity: .5; cursor: default; }
+.token-row { display: flex; gap: 8px; } .token-row input { flex: 1; }
+.device-card.flash { animation: device-flash 1.8s ease-out; }
+@keyframes device-flash { from { box-shadow: 0 0 0 3px var(--accent); } to { box-shadow: 0 0 0 3px transparent; } }

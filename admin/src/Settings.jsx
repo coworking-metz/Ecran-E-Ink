@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { api } from './api.js'
 import Calibration from './Calibration.jsx'
+import ScreensAdmin from './ScreensAdmin.jsx'
 import { humanDuration } from './dates.js'
 
-export default function Settings() {
+export default function Settings({ focusId = null }) {
   const [settings, setSettings] = useState(null)
   const [creations, setCreations] = useState([])
   const [status, setStatus] = useState('')
@@ -18,6 +19,11 @@ export default function Settings() {
   return (
     <>
       <h2>Options</h2>
+      <section className="options-section" aria-labelledby="options-screens">
+        <h3 id="options-screens">Écrans</h3>
+        <ScreensAdmin focusId={focusId} />
+      </section>
+
       <section className="options-section" aria-labelledby="options-broadcast">
         <h3 id="options-broadcast">Diffusion</h3>
       <div className="card settings">

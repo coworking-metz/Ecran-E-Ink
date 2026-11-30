@@ -98,13 +98,13 @@ export default function App() {
         <strong>E-ink Admin</strong>
         <nav>
           <a href="#/devices" className={route.page === 'devices' ? 'active' : ''}>Écrans</a>
-          <a href="#/creations" className={route.page === 'creations' ? 'active' : ''}>Créations</a>
+          <a href="#/creations" className={route.page === 'creations' ? 'active' : ''}>Slides</a>
           <a href="#/settings" className={route.page === 'settings' ? 'active' : ''}>Options</a>
         </nav>
         {user && <span className="muted">{user.name}</span>}
         <button onClick={logout}>Déconnexion</button>
       </header>
-      <main>{route.page === 'creations' ? <Creations /> : route.page === 'settings' ? <Settings /> : <Devices />}</main>
+      <main>{route.page === 'creations' ? <Creations /> : route.page === 'settings' ? <Settings focusId={route.id} /> : <Devices />}</main>
     </div>
   )
 }

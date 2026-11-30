@@ -293,7 +293,7 @@ app.post('/api/devices/:id/slides', { preHandler: adminOnly }, async (req, reply
   const device = db.prepare('SELECT id FROM devices WHERE id = ?').get(req.params.id)
   const b = req.body ?? {}
   if (!device) return reply.code(404).send({ error: 'écran introuvable' })
-  if (!db.prepare('SELECT 1 FROM creations WHERE id = ?').get(b.creation_id)) return reply.code(400).send({ error: 'création introuvable' })
+  if (!db.prepare('SELECT 1 FROM creations WHERE id = ?').get(b.creation_id)) return reply.code(400).send({ error: 'slide introuvable' })
   const f = slideFields(b)
   if (f.error) return reply.code(400).send({ error: f.error })
   const pos = db.prepare('SELECT COALESCE(MAX(position) + 1, 0) AS p FROM playlist_items WHERE device_id = ?').get(device.id).p
@@ -363,7 +363,7 @@ app.put('/api/settings', { preHandler: adminOnly }, async (req, reply) => {
   }
   if ('fallback_creation_id' in b) {
     const id = b.fallback_creation_id
-    if (id !== null && !db.prepare('SELECT 1 FROM creations WHERE id = ?').get(id)) return reply.code(400).send({ error: 'création de repli introuvable' })
+    if (id !== null && !db.prepare('SELECT 1 FROM creations WHERE id = ?').get(id)) return reply.code(400).send({ error: 'slide de repli introuvable' })
     setSetting('fallback_creation_id', id)
   }
   if ('margins' in b) {

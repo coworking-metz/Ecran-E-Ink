@@ -46,7 +46,7 @@ export default function Creations() {
 
   // Création immédiate : le nom se saisit ensuite dans l'éditeur.
   const create = async () => {
-    const c = await api.createCreation({ name: 'Nouvelle création' })
+    const c = await api.createCreation({ name: 'Nouveau slide' })
     location.hash = `#/editor/${c.id}`
   }
   const useTemplate = async (t) => {
@@ -66,10 +66,10 @@ export default function Creations() {
   return (
     <>
       <div className="row between">
-        <h2>Créations</h2>
-        <button className="primary" onClick={create}>+ Nouvelle création</button>
+        <h2>Slides</h2>
+        <button className="primary" onClick={create}>+ Nouveau slide</button>
       </div>
-      {!items ? <p>Chargement…</p> : mine.length === 0 ? <p className="muted">Aucune création pour l'instant. Pars d'un template ci-dessous ou d'une page vierge.</p> : (
+      {!items ? <p>Chargement…</p> : mine.length === 0 ? <p className="muted">Aucun slide pour l'instant. Pars d'un template ci-dessous ou d'une page vierge.</p> : (
         <div className="grid">
           {mine.map((c) => (
             <Card key={c.id} c={c}>
