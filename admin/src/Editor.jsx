@@ -14,18 +14,20 @@ const grayLevel = (hex) => { const m = /^#([0-9a-f]{2})/i.exec(hex || ''); retur
 const r = Math.round
 
 // Poignées communes : sélection, déplacement.
-const common = (onSelect, onChange) => ({
-  draggable: true,
-  onMouseDown: onSelect,
+const common = (onSelect, onChange, locked) => ({
+  draggable: !locked,
+  // Verrouillé (mode formulaire) : on réagit au clic, après le mousedown, sinon le navigateur reprend le focus.
+  onMouseDown: locked ? undefined : onSelect,
+  onClick: locked ? onSelect : undefined,
   onTap: onSelect,
   onDragEnd: (e) => onChange({ x: r(e.target.x()), y: r(e.target.y()) }),
 })
 
-function ImageNode({ layer, onSelect, onChange }) {
+function ImageNode({ layer, onSelect, onChange, locked }) {
   const [img] = useImage(assetUrl(layer.assetId), 'anonymous')
   return (
     <KImage
-      {...imageAttrs(layer)} image={img} {...common(onSelect, onChange)}
+      {...imageAttrs(layer)} image={img} {...common(onSelect, onChange, locked)}
       onTransformEnd={(e) => {
         const n = e.target
         const w = Math.max(10, n.width() * n.scaleX()), h = Math.max(10, n.height() * n.scaleY())
@@ -37,13 +39,13 @@ function ImageNode({ layer, onSelect, onChange }) {
 }
 
 // QR code : image générée à partir de `value` à la taille exacte du calque (modules nets, noir sur blanc).
-function QrNode({ layer, onSelect, onChange }) {
+function QrNode({ layer, onSelect, onChange, locked }) {
   const [src, setSrc] = useState('')
   useEffect(() => { qrDataUrl(layer.value, layer.width).then(setSrc) }, [layer.value, layer.width])
   const [img] = useImage(src)
   return (
     <KImage
-      {...imageAttrs(layer)} image={img} {...common(onSelect, onChange)}
+      {...imageAttrs(layer)} image={img} {...common(onSelect, onChange, locked)}
       onTransformEnd={(e) => {
         const n = e.target
         const w = Math.max(60, Math.max(n.width() * n.scaleX(), n.height() * n.scaleY()))
@@ -54,10 +56,10 @@ function QrNode({ layer, onSelect, onChange }) {
   )
 }
 
-function RectNode({ layer, onSelect, onChange }) {
+function RectNode({ layer, onSelect, onChange, locked }) {
   return (
     <Rect
-      {...rectAttrs(layer)} {...common(onSelect, onChange)}
+      {...rectAttrs(layer)} {...common(onSelect, onChange, locked)}
       onTransformEnd={(e) => {
         const n = e.target
         const w = Math.max(2, n.width() * n.scaleX()), h = Math.max(2, n.height() * n.scaleY())
@@ -68,10 +70,10 @@ function RectNode({ layer, onSelect, onChange }) {
   )
 }
 
-function TextNode({ layer, onSelect, onChange }) {
+function TextNode({ layer, onSelect, onChange, locked }) {
   return (
     <Text
-      {...textAttrs(layer)} {...common(onSelect, onChange)}
+      {...textAttrs(layer)} {...common(onSelect, onChange, locked)}
       onTransformEnd={(e) => {
         const n = e.target
         const w = Math.max(20, n.width() * n.scaleX())
@@ -155,6 +157,15 @@ export default function Editor({ id }) {
   const setField = (key, value) => update((s) => applyForm({ ...s, form: { ...s.form, fields: s.form.fields.map((f) => (f.key === key ? { ...f, value } : f)) } }))
   const hasForm = !!scene?.form?.fields?.length
   const formMode = hasForm && mode === 'form'
+  // Mode formulaire : un clic sur un texte (ou QR) lié met le focus sur le champ qui l'alimente.
+  const focusField = (l) => {
+    const key = [...(l.bind?.tpl ?? '').matchAll(/\{(\w+)/g)].map((m) => m[1]).find((k) => scene.form.fields.some((f) => f.key === k))
+    const el = key && document.querySelector(`[data-field="${key}"]`)
+    if (!el) return
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    el.focus({ preventScroll: true })
+    if (el.type === 'text' || el.tagName === 'TEXTAREA') el.select()
+  }
   const addLayer = (l) => { update((s) => ({ ...s, layers: [...s.layers, l] })); setSelectedId(l.id) }
 
   const addText = () => addLayer({ id: uid(), type: 'text', text: 'Votre texte', x: 100, y: 100, width: 600, rotation: 0, fontSize: 80, fontFamily: 'Eveleth Clean', fontStyle: 'normal', fill: '#2A2C2B', align: 'left', lineHeight: 1.15 })
@@ -300,8 +311,8 @@ export default function Editor({ id }) {
             {scene.form.fields.map((f) => (
               <label key={f.key}>{f.label}
                 {f.type === 'textarea'
-                  ? <textarea rows={3} value={f.value} onChange={(e) => setField(f.key, e.target.value)} />
-                  : <input type={f.type === 'date' ? 'date' : f.type === 'time' ? 'time' : 'text'} value={f.value} onChange={(e) => setField(f.key, e.target.value)} />}
+                  ? <textarea data-field={f.key} rows={3} value={f.value} onChange={(e) => setField(f.key, e.target.value)} />
+                  : <input data-field={f.key} type={f.type === 'date' ? 'date' : f.type === 'time' ? 'time' : 'text'} value={f.value} onChange={(e) => setField(f.key, e.target.value)} />}
               </label>
             ))}
             <p className="muted dim">L'aperçu se met à jour en direct. Pour déplacer ou ajouter des éléments, passe en mode « Calques ».</p>
@@ -350,10 +361,10 @@ export default function Editor({ id }) {
                 onMouseDown={(e) => { if (e.target === e.target.getStage() || e.target.attrs.name === 'bg') setSelectedId(null) }}
                 onTouchStart={(e) => { if (e.target === e.target.getStage() || e.target.attrs.name === 'bg') setSelectedId(null) }}
               >
-                <Layer listening={!formMode}>
+                <Layer>
                   <Rect name="bg" x={0} y={0} width={scene.width} height={scene.height} fill={scene.background} />
                   {scene.layers.map((l) => {
-                    const p = { layer: l, onSelect: () => setSelectedId(l.id), onChange: (patch) => patchLayer(l.id, patch) }
+                    const p = { layer: l, locked: formMode, onSelect: () => (formMode ? focusField(l) : setSelectedId(l.id)), onChange: (patch) => patchLayer(l.id, patch) }
                     return l.type === 'text' ? <TextNode key={l.id} {...p} /> : l.type === 'rect' ? <RectNode key={l.id} {...p} /> : l.type === 'qr' ? <QrNode key={l.id} {...p} /> : <ImageNode key={l.id} {...p} />
                   })}
                 </Layer>
