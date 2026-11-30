@@ -47,7 +47,8 @@ function Login({ sso, onPasswordOk }) {
 }
 
 const parseHash = () => {
-  const [, page = 'creations', id] = location.hash.split('/')
+  // Page d'accueil : les écrans.
+  const [, page = 'devices', id] = location.hash.split('/')
   return { page, id: id ? Number(id) : null }
 }
 
@@ -95,15 +96,15 @@ export default function App() {
       <header className="topbar">
         <strong>E-ink Admin</strong>
         <nav>
-          <a href="#/creations" className={route.page === 'creations' ? 'active' : ''}>Créations</a>
           <a href="#/devices" className={route.page === 'devices' ? 'active' : ''}>Écrans</a>
+          <a href="#/creations" className={route.page === 'creations' ? 'active' : ''}>Créations</a>
           <a href="#/calibration" className={route.page === 'calibration' ? 'active' : ''}>Calibrage</a>
           <a href="#/settings" className={route.page === 'settings' ? 'active' : ''}>Options</a>
         </nav>
         {user && <span className="muted">{user.name}</span>}
         <button onClick={logout}>Déconnexion</button>
       </header>
-      <main>{route.page === 'devices' ? <Devices /> : route.page === 'settings' ? <Settings /> : route.page === 'calibration' ? <Calibration /> : <Creations />}</main>
+      <main>{route.page === 'creations' ? <Creations /> : route.page === 'settings' ? <Settings /> : route.page === 'calibration' ? <Calibration /> : <Devices />}</main>
     </div>
   )
 }

@@ -165,3 +165,14 @@ label.check.inline { margin: 0 0 6px; }
   .layers li { padding: 10px 8px; }
   .layers .icons button { padding: 0 12px; }
 }
+
+/* Carte écran : en-tête compact + menu « … » ; les réglages se déplient via « Éditer l'écran » */
+.device-head { align-items: center; }
+.device-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.device-name { font-size: 16px; }
+.menu { position: relative; }
+.menu-button { font-size: 20px; line-height: 1; padding: 2px 12px 6px; letter-spacing: 1px; }
+.menu-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 10; min-width: 180px; padding: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 20px #0003; }
+.menu-list button { display: block; width: 100%; text-align: left; border: 0; border-radius: 6px; }
+.menu-list button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.device-edit { display: flex; flex-direction: column; gap: 10px; padding: 10px 0 4px; border-top: 1px solid var(--border); }

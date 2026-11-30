@@ -66,7 +66,7 @@ Pi (Bearer = token du device) : `GET /api/device/current` → `{hash, image_url,
 - **Forcer le rafraîchissement** (`POST /api/devices/:id/refresh`) : compteur `refresh_nonce` ; le Pi qui voit un nouveau compteur **efface puis redessine** l'écran (rémanences), même image, et confirme avec `?nonce=` (`refreshed_nonce` → `refresh_pending` dans le dashboard). Au premier passage le Pi adopte le compteur sans rien forcer.
 
 ### Dashboard
-Pages : Créations (créations + templates, aperçus), Éditeur, Écrans (token, playlist, dernier passage), Options (durée par défaut, slide de repli).
+Pages : **Écrans (page d'accueil)** (carte compacte : nom, état, playlist ; les réglages — nom, rafraîchissement, résolution, token, dernier passage, suppression — sont masqués et s'affichent via le menu « … » → « Éditer l'écran »), Créations (créations + templates, aperçus), Éditeur, Calibrage, Options (durée par défaut, slide de repli).
 Éditeur : calques texte, image, forme et QR ; déplacement/redimensionnement/rotation, ordre, duplication, suppression, flèches/Suppr/Ctrl+S, aperçu e-ink en niveaux de gris, export PNG, « Ajouter à la playlist de… » un écran.
 Scène JSON : `{width, height, background, form?:{fields}, layers:[{id,type:'text'|'image'|'rect'|'qr',x,y,width,rotation,opacity,...}]}`.
 Pas de `prompt()` à la création : une création/un écran se crée directement avec un nom par défaut, modifiable ensuite.
