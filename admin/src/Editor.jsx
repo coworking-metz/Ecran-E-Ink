@@ -94,10 +94,11 @@ function Swatches({ value, onPick }) {
   )
 }
 
-export default function Editor({ id }) {
+export default function Editor({ id, templateMode = false }) {
   const [scene, setScene] = useState(null)
   const [name, setName] = useState('')
   const [isTemplate, setIsTemplate] = useState(false)
+  const [lockedName, setLockedName] = useState(null) // template ouvert hors de la liste dédiée : lecture seule
   const [selectedId, setSelectedId] = useState(null)
   const [assets, setAssets] = useState([])
   const [devices, setDevices] = useState([])
@@ -120,6 +121,7 @@ export default function Editor({ id }) {
     Promise.all([api.creation(id), api.settings()]).then(([c, st]) => {
       const fitted = fitScene(c.scene, st.canvas.width, st.canvas.height)
       if (fitted !== c.scene) setStatus(`Ajusté à la zone utile de l’écran (${st.canvas.width} × ${st.canvas.height}) : enregistre pour le conserver`)
+      setLockedName(c.is_template && !templateMode ? c.name : null)
       setScene(applyForm(fitted)); setName(c.name); setIsTemplate(!!c.is_template); setMode(c.scene.form?.fields?.length ? 'form' : 'layers')
     })
     api.assets().then(setAssets)
@@ -254,9 +256,31 @@ export default function Editor({ id }) {
   }, [dirty])
 
   if (!scene) return <p style={{ padding: 24 }}>Chargement…</p>
+  // Un template ne s'édite que depuis la liste dédiée (Options → Templates) : ailleurs on propose d'en faire une copie.
+  if (lockedName) {
+    const useCopy = async () => { const c = await api.duplicateCreation(id); location.hash = `#/editor/${c.id}` }
+    return (
+      <div className="shell">
+        <header className="topbar">
+          <button onClick={() => { location.hash = '#/creations' }}>← Slides</button>
+          <strong>{lockedName}</strong>
+          <span className="badge">Template</span>
+        </header>
+        <main>
+          <h2>Ce template n'est pas modifiable ici</h2>
+          <p className="muted">Les templates servent de point de départ. Crée-en une copie pour la personnaliser, ou modifie le template lui-même depuis la liste dédiée.</p>
+          <div className="row">
+            <button className="primary" onClick={useCopy}>Utiliser ce template (créer une copie)</button>
+            <a className="button" href="#/templates">Gérer les templates</a>
+          </div>
+        </main>
+      </div>
+    )
+  }
 
   const coarse = window.matchMedia('(pointer: coarse)').matches
-  const back = () => { if (!dirty || confirm('Modifications non enregistrées. Quitter ?')) location.hash = '#/creations' }
+  const home = templateMode ? '#/templates' : '#/creations'
+  const back = () => { if (!dirty || confirm('Modifications non enregistrées. Quitter ?')) location.hash = home }
   const brandAssets = assets.filter((a) => a.brand_key)
   const myAssets = assets.filter((a) => !a.brand_key)
 
@@ -272,8 +296,8 @@ export default function Editor({ id }) {
   return (
     <div className="editor">
       <header className="topbar">
-        <button onClick={back}>← Slides</button>
-        <input className="name" value={name} onChange={(e) => { setName(e.target.value); setDirty(true) }} placeholder="Nom du slide" />
+        <button onClick={back}>{templateMode ? '← Templates' : '← Slides'}</button>
+        <input className="name" value={name} onChange={(e) => { setName(e.target.value); setDirty(true) }} placeholder={isTemplate ? 'Nom du template' : 'Nom du slide'} />
         {isTemplate && <span className="badge">Template</span>}
         <span className="muted status">{dirty ? 'Modifié • ' : ''}{status}</span>
         <span className="spacer" />
@@ -283,15 +307,12 @@ export default function Editor({ id }) {
             <button className={mode === 'layers' ? 'on' : ''} onClick={() => setMode('layers')}>Calques</button>
           </span>
         )}
-        <label className="check" title="Les templates sont proposés dans la liste pour créer de nouveaux slides">
-          <input type="checkbox" checked={isTemplate} onChange={(e) => { setIsTemplate(e.target.checked); setDirty(true) }} /> Template
-        </label>
         <label className="check"><input type="checkbox" checked={preview} onChange={(e) => setPreview(e.target.checked)} /> Aperçu e-ink</label>
         <button onClick={downloadPng}>Exporter PNG</button>
         {(() => {
           const inList = (d) => d.slides.some((s) => s.creation_id === Number(id))
           const free = devices.filter((d) => !inList(d))
-          if (devices.length === 0) return null
+          if (devices.length === 0 || isTemplate) return null // un template n'entre pas dans une playlist
           if (free.length === 0) return <a className="muted status" href="#/devices" title="Réglages (durée, dates) dans la page Écrans">✓ Dans la playlist{devices.length > 1 ? ' de tous les écrans' : ''}</a>
           if (free.length === 1) return <button onClick={() => publish(free[0].id)}>Ajouter à la playlist{devices.length > 1 ? ` de ${free[0].name}` : ''}</button>
           return (

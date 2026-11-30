@@ -44,6 +44,17 @@ export default function Settings({ focusId = null }) {
       </div>
       </section>
 
+      <section className="options-section" aria-labelledby="options-templates">
+        <h3 id="options-templates">Templates</h3>
+        <div className="card settings">
+          <p className="muted" style={{ margin: 0 }}>
+            Les templates sont des modèles de slides proposés dans la page Slides ; ils ne se modifient pas ailleurs.
+            {' '}{creations.filter((c) => c.is_template).length} template(s).
+          </p>
+          <div className="row"><a className="button primary" href="#/templates">Gérer les templates →</a></div>
+        </div>
+      </section>
+
       <section className="options-section" aria-labelledby="options-calibration">
         <h3 id="options-calibration">Calibrage de l'écran</h3>
         <Calibration />

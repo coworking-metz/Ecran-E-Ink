@@ -4,6 +4,7 @@ import Creations from './Creations.jsx'
 import Editor from './Editor.jsx'
 import Devices from './Devices.jsx'
 import Settings from './Settings.jsx'
+import Templates from './Templates.jsx'
 
 const AUTH_ERRORS = {
   forbidden: "Ce compte n'a pas les droits d'administration de l'outil.",
@@ -47,10 +48,10 @@ function Login({ sso, onPasswordOk }) {
 
 const parseHash = () => {
   // Page d'accueil : les écrans.
-  const [, rawPage = 'devices', id] = location.hash.split('/')
+  const [, rawPage = 'devices', id, mode] = location.hash.split('/')
   // Le calibrage est une section de la page Options (ancien lien conservé).
   const page = rawPage === 'calibration' ? 'settings' : rawPage
-  return { page, id: id ? Number(id) : null }
+  return { page, id: id ? Number(id) : null, mode: mode ?? null }
 }
 
 export default function App() {
@@ -90,7 +91,7 @@ export default function App() {
   if (status === 'loading') return null
   if (status === 'out') return <Login sso={sso} onPasswordOk={() => setStatus('in')} />
 
-  if (route.page === 'editor' && route.id) return <Editor id={route.id} />
+  if (route.page === 'editor' && route.id) return <Editor key={`${route.id}-${route.mode}`} id={route.id} templateMode={route.mode === 'template'} />
 
   return (
     <div className="shell">
@@ -99,12 +100,12 @@ export default function App() {
         <nav>
           <a href="#/devices" className={route.page === 'devices' ? 'active' : ''}>Écrans</a>
           <a href="#/creations" className={route.page === 'creations' ? 'active' : ''}>Slides</a>
-          <a href="#/settings" className={route.page === 'settings' ? 'active' : ''}>Options</a>
+          <a href="#/settings" className={route.page === 'settings' || route.page === 'templates' ? 'active' : ''}>Options</a>
         </nav>
         {user && <span className="muted">{user.name}</span>}
         <button onClick={logout}>Déconnexion</button>
       </header>
-      <main>{route.page === 'creations' ? <Creations /> : route.page === 'settings' ? <Settings focusId={route.id} /> : <Devices />}</main>
+      <main>{route.page === 'creations' ? <Creations /> : route.page === 'settings' ? <Settings focusId={route.id} /> : route.page === 'templates' ? <Templates /> : <Devices />}</main>
     </div>
   )
 }
