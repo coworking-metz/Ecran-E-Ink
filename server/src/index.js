@@ -225,6 +225,7 @@ app.get('/api/devices', { preHandler: adminOnly }, async () =>
       current_creation_id: r.creationId,
       online: ago !== null && ago < ONLINE_WITHIN_MS,
       refresh_pending: d.refresh_nonce > d.refreshed_nonce,
+      status_pending: d.status_nonce > d.status_shown_nonce,
       seen_ago_seconds: ago === null ? null : Math.round(ago / 1000),
       shown_name: shownName(d, r),
     }
@@ -255,6 +256,15 @@ app.post('/api/devices/:id/refresh', { preHandler: adminOnly }, async (req, repl
   db.prepare('UPDATE devices SET refresh_nonce = refresh_nonce + 1 WHERE id = ?').run(d.id)
   notify([d.id], 'refresh')
   return { ok: true, refresh_nonce: db.prepare('SELECT refresh_nonce FROM devices WHERE id = ?').get(d.id).refresh_nonce }
+})
+
+// Écran de situation : le Pi affiche son récapitulatif (réseau, système, dalle) une trentaine de secondes puis reprend les slides.
+app.post('/api/devices/:id/status-screen', { preHandler: adminOnly }, async (req, reply) => {
+  const d = db.prepare('SELECT id FROM devices WHERE id = ?').get(req.params.id)
+  if (!d) return reply.code(404).send({ error: 'écran introuvable' })
+  db.prepare('UPDATE devices SET status_nonce = status_nonce + 1 WHERE id = ?').run(d.id)
+  notify([d.id], 'status')
+  return { ok: true }
 })
 
 app.delete('/api/devices/:id', { preHandler: adminOnly }, async (req) => {
@@ -405,6 +415,9 @@ app.get('/api/device/current', { preHandler: deviceOnly }, async (req, reply) =>
   const nonce = /^\d{1,9}$/.test(String(req.query?.nonce ?? '')) ? Number(req.query.nonce) : null
   if (nonce !== null) db.prepare('UPDATE devices SET refreshed_nonce = MAX(refreshed_nonce, ?) WHERE id = ?').run(nonce, id)
 
+  const snonce = /^\d{1,9}$/.test(String(req.query?.snonce ?? '')) ? Number(req.query.snonce) : null
+  if (snonce !== null) db.prepare('UPDATE devices SET status_shown_nonce = MAX(status_shown_nonce, ?) WHERE id = ?').run(snonce, id)
+
   let r = resolveForDevice(req.device)
   let woke = 'immediate' // pourquoi cette réponse part maintenant
   const wait = Math.min(MAX_WAIT_SECONDS, Number(req.query?.wait) || 0)
@@ -431,6 +444,7 @@ app.get('/api/device/current', { preHandler: deviceOnly }, async (req, reply) =>
     slide_count: r.activeCount,
     version: versionOf(id),
     refresh_nonce: d.refresh_nonce,
+    status_nonce: d.status_nonce,
     // Délai de regroupement conseillé au Pi avant de dessiner : 0 pour une action explicite (afficher maintenant,
     // rafraîchir, calibrage) et pour la rotation prévue (fin de créneau) ; court pour les enregistrements, que le Pi
     // regroupe quand ils se suivent.

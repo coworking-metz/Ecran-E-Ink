@@ -56,6 +56,8 @@ addColumn('devices', 'shown_hash', 'TEXT') // empreinte de l'image que l'écran 
 addColumn('devices', 'shown_at', 'TEXT')
 addColumn('devices', 'refresh_nonce', 'INTEGER NOT NULL DEFAULT 0') // incrémenté par « forcer le rafraîchissement »
 addColumn('devices', 'refreshed_nonce', 'INTEGER NOT NULL DEFAULT 0') // dernier compteur pris en compte par le Pi
+addColumn('devices', 'status_nonce', 'INTEGER NOT NULL DEFAULT 0') // incrémenté par « afficher l'écran de situation »
+addColumn('devices', 'status_shown_nonce', 'INTEGER NOT NULL DEFAULT 0') // dernier compteur pris en compte par le Pi
 addColumn('devices', 'phase_offset_ms', 'INTEGER NOT NULL DEFAULT 0') // décalage de la rotation (« afficher ce slide maintenant »)
 db.exec(`
   CREATE UNIQUE INDEX IF NOT EXISTS idx_creations_template_key ON creations(template_key) WHERE template_key IS NOT NULL;

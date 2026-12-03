@@ -10,6 +10,9 @@ l'écran réagit tout de suite. Avec un ancien serveur (sans `version`), retour 
 Usage  : client.py                 boucle (service systemd)
          client.py --once          un seul passage puis sortie
          client.py --image f.png   affiche un fichier local (test), sans API
+         client.py --status        imprime le récapitulatif de la situation du Pi (sans toucher à la dalle)
+Écran de situation (bootscreen.py) : affiché `boot_screen_seconds` (30 par défaut, 0 = jamais) au démarrage du Pi, avant
+les slides, et à la demande du dashboard (Options → Écrans). Le délai est écrit sur le slide.
 Le contrôleur n'est initialisé que pour un rafraîchissement, puis remis en veille : l'encre garde l'image sans courant.
 """
 import argparse
@@ -27,11 +30,14 @@ import urllib.request
 
 from PIL import Image, ImageOps
 
+import bootscreen
+
 HOME = os.environ.get('EINK_PI_HOME') or os.path.expanduser('~/eink-pi')
 CONFIG = os.path.join(HOME, 'config.json')
 STATE = os.path.join(HOME, 'state.json')
 MIN_DELAY, MAX_DELAY, MAX_BACKOFF = 5, 3600, 600
 SETTLE = 0.8        # s : par défaut, après un enregistrement on attend un peu et on relit (regroupe les modifications rapprochées)
+BOOT_SCREEN_SECONDS = 30  # s : durée de l'écran de situation, au démarrage du Pi puis à la demande
 MIN_REDRAW_GAP = 2  # s : écart minimal entre deux rafraîchissements de la dalle (usure, flash) ; la rotation, elle, ≥ 30 s
 log = logging.getLogger('eink')
 stop = False
@@ -147,6 +153,8 @@ def fetch_current(cfg, version=None, wait=0):
         q['shown'] = state['hash']  # ce que l'écran affiche : visible dans le dashboard
     if state.get('refresh_nonce') is not None:
         q['nonce'] = state['refresh_nonce']  # dernier « rafraîchissement forcé » pris en compte
+    if state.get('status_nonce') is not None:
+        q['snonce'] = state['status_nonce']  # dernier « écran de situation » demandé pris en compte
     if version and wait:
         q.update(wait=wait, v=version)
     path = '/api/device/current' + ('?' + urllib.parse.urlencode(q) if q else '')
@@ -156,6 +164,30 @@ def fetch_current(cfg, version=None, wait=0):
         return json.loads(http_get(cfg, path, timeout=(wait + 20) if wait else 30))
     finally:
         in_wait = False
+
+
+def show_status(cfg, reason, demanded=False):
+    """Écran de situation du Pi, affiché `boot_screen_seconds` s puis laissé : l'appelant redessine ensuite le slide.
+    Ne lève jamais : un relevé ou un dessin raté ne doit pas empêcher les slides de s'afficher."""
+    global last_draw
+    seconds = int(cfg.get('boot_screen_seconds', BOOT_SCREEN_SECONDS))
+    if seconds <= 0 and not demanded:
+        return
+    seconds = seconds if seconds > 0 else BOOT_SCREEN_SECONDS
+    try:
+        log.info('écran de situation (%s) pour %s s', reason, seconds)
+        report = bootscreen.collect(cfg, load_json(STATE, {}), _display, client_path=__file__)
+        log.info('situation : %s', ' | '.join(f'{label}={value}' for title, rows in report['sections'].values() for label, value, _ in rows))
+        until = time.time() + seconds + 2  # +2 s : durée du dessin de la dalle
+        size = (_display.width, _display.height) if _display else (1200, 825)
+        show(cfg, bootscreen.render(report, size, seconds=seconds, until=until))
+        last_draw = time.time()
+        end = time.time() + seconds
+        while not stop and time.time() < end:
+            time.sleep(0.5)
+    except Exception as e:
+        log.error('écran de situation impossible : %s', e)
+    save_state(hash='')  # l'écran ne montre plus un slide : le suivant sera redessiné
 
 
 def needs_draw(cur):
@@ -179,6 +211,13 @@ def update_display(cfg, cur):
     """Affiche l'image annoncée si elle diffère de celle déjà à l'écran, ou si un rafraîchissement est forcé
     (alors : écran effacé puis redessiné, même image). Renvoie la réponse la plus récente."""
     global last_draw
+    snonce = cur.get('status_nonce')
+    if snonce is not None:
+        if load_json(STATE, {}).get('status_nonce') is None:
+            save_state(status_nonce=snonce)  # premier passage : on adopte le compteur sans rien afficher
+        elif snonce != load_json(STATE, {}).get('status_nonce'):
+            save_state(status_nonce=snonce)
+            show_status(cfg, 'demandé par le dashboard', demanded=True)
     draw, forced = needs_draw(cur)
     if not draw:
         return cur
@@ -225,6 +264,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--once', action='store_true')
     ap.add_argument('--image', help='affiche ce fichier PNG et sort')
+    ap.add_argument('--status', action='store_true', help='imprime la situation du Pi et sort (la dalle n\'est pas touchée)')
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s', stream=sys.stdout)
 
@@ -234,6 +274,10 @@ def main():
         return
     if not cfg or not cfg.get('token') or not cfg.get('api_url'):
         sys.exit(f'Config manquante ou incomplète : {CONFIG}')
+
+    if args.status:
+        print(bootscreen.report_text(bootscreen.collect(cfg, load_json(STATE, {}), None, client_path=__file__)))
+        return
 
     def on_signal(*_):
         global stop
@@ -246,6 +290,12 @@ def main():
     failures = 0
     version = None
     prewarm(cfg)
+    boot_id = bootscreen.read('/proc/sys/kernel/random/boot_id')
+    if boot_id and boot_id != load_json(STATE, {}).get('boot_id') and not args.once:
+        save_state(boot_id=boot_id)  # une seule fois par démarrage du Pi : un redémarrage du service ne le refait pas
+        if int(cfg.get('boot_screen_seconds', BOOT_SCREEN_SECONDS)) > 0:
+            bootscreen.wait_for_network(20)  # le Wi-Fi arrive quelques secondes après le service
+            show_status(cfg, 'démarrage')
     while not stop:
         started = time.time()
         try:

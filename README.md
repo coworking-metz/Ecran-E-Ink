@@ -6,7 +6,7 @@
 - **`admin/`** : dashboard d'édition (React, Konva) : éditeur à calques, templates aux couleurs et polices de la charte, saisie par formulaire (dates, titres, QR code…), aperçu e-ink.
 - **`brand/`** : visuels de la charte (logos, mascotte) utilisés par les templates.
 - **`scripts/`** : import des visuels et polices de la charte.
-- **`pi/`** : client Python pour le Raspberry Pi (à venir).
+- **`pi/`** : client Python pour le Raspberry Pi et outils de préparation de la carte SD (voir `pi/README.md`).
 
 ## Démarrage
 

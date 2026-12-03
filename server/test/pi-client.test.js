@@ -48,7 +48,7 @@ test('le client suit le dashboard en direct, regroupe les modifications rapproch
   const c = await json('POST', '/api/creations', { name: 'c' })
   await setImage(c.id, 60)
   await api('POST', `/api/devices/${dev.id}/slides`, { creation_id: c.id })
-  writeFileSync(join(home, 'config.json'), JSON.stringify({ api_url: srv.base, token: dev.token, wait_seconds: 30, settle_seconds: 0.5, min_redraw_gap_seconds: 1.5 }))
+  writeFileSync(join(home, 'config.json'), JSON.stringify({ api_url: srv.base, token: dev.token, wait_seconds: 30, settle_seconds: 0.5, min_redraw_gap_seconds: 1.5, boot_screen_seconds: 0 }))
 
   client = spawn('python3', ['pi/client.py'], {
     cwd: ROOT,
@@ -128,7 +128,7 @@ test('actions explicites : le Pi dessine sans délai de regroupement ; un enregi
     const sa = await json('POST', `/api/devices/${dev.id}/slides`, { creation_id: a.id, duration_seconds: 3600 })
     const sb = await json('POST', `/api/devices/${dev.id}/slides`, { creation_id: b.id, duration_seconds: 3600 })
     // Pas de settle_seconds dans la config : c'est le serveur qui dicte le délai de regroupement.
-    writeFileSync(join(home2, 'config.json'), JSON.stringify({ api_url: srv.base, token: dev.token, wait_seconds: 30, min_redraw_gap_seconds: 0.2 }))
+    writeFileSync(join(home2, 'config.json'), JSON.stringify({ api_url: srv.base, token: dev.token, wait_seconds: 30, min_redraw_gap_seconds: 0.2, boot_screen_seconds: 0 }))
     client2 = spawn('python3', ['pi/client.py'], {
       cwd: ROOT,
       env: { PATH: process.env.PATH, EINK_PI_HOME: home2, PYTHONPATH: join(ROOT, 'pi/tests/fake'), EINK_FAKE_LOG: log2 },
@@ -159,5 +159,49 @@ test('actions explicites : le Pi dessine sans délai de regroupement ; un enregi
   } finally {
     client2?.kill('SIGKILL')
     rmSync(home2, { recursive: true, force: true })
+  }
+})
+
+test('écran de situation : au démarrage du Pi (une fois) puis à la demande du dashboard, avant de reprendre les slides', { skip: !pythonOk && 'python3 + Pillow requis' }, async () => {
+  const home3 = mkdtempSync(join(tmpdir(), 'eink-pi3-'))
+  const log3 = join(home3, 'draws.log')
+  const read = () => (existsSync(log3) ? readFileSync(log3, 'utf8').trim().split('\n').filter((l) => l.startsWith('draw')) : [])
+  const start = () => spawn('python3', ['pi/client.py'], {
+    cwd: ROOT,
+    env: { PATH: process.env.PATH, EINK_PI_HOME: home3, PYTHONPATH: join(ROOT, 'pi/tests/fake'), EINK_FAKE_LOG: log3 },
+    stdio: 'ignore',
+  })
+  let c3
+  try {
+    const dev = await json('POST', '/api/devices', { name: 'situation' })
+    const c = await json('POST', '/api/creations', { name: 'slide' })
+    await setImage(c.id, 60)
+    await api('POST', `/api/devices/${dev.id}/slides`, { creation_id: c.id })
+    writeFileSync(join(home3, 'config.json'), JSON.stringify({ api_url: srv.base, token: dev.token, wait_seconds: 30, min_redraw_gap_seconds: 0.2, boot_screen_seconds: 2 }))
+
+    // Démarrage : d'abord l'écran de situation (le centre n'est pas le gris du slide), 2 s, puis le slide.
+    c3 = start()
+    await until(() => read().length === 2, 15000, 'situation puis slide')
+    assert.notEqual(centre(read()[0]), 60, 'le premier dessin est l’écran de situation')
+    assert.ok(at(read()[1]) - at(read()[0]) >= 1.9, 'le slide attend la fin du délai')
+    assert.equal(centre(read()[1]), 60)
+
+    // Redémarrage du service sur le même démarrage du Pi : pas de nouvel écran de situation.
+    c3.kill('SIGTERM')
+    await sleep(500)
+    c3 = start()
+    await sleep(4000)
+    assert.equal(read().length, 2, 'même boot_id : pas de nouvel écran de situation')
+
+    // À la demande du dashboard : situation, puis le slide revient.
+    await api('POST', `/api/devices/${dev.id}/status-screen`)
+    await until(() => read().length === 4, 15000, 'situation demandée puis slide')
+    assert.notEqual(centre(read()[2]), 60)
+    assert.equal(centre(read()[3]), 60)
+    for (let i = 0; i < 50; i++) { if (!(await json('GET', '/api/devices')).find((d) => d.id === dev.id).status_pending) break; await sleep(100) }
+    assert.equal((await json('GET', '/api/devices')).find((d) => d.id === dev.id).status_pending, false, 'le Pi a confirmé')
+  } finally {
+    c3?.kill('SIGKILL')
+    rmSync(home3, { recursive: true, force: true })
   }
 })

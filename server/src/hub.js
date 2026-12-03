@@ -14,7 +14,7 @@ export const versionOf = (deviceId) => `${bootId}.${versions.get(deviceId) ?? 0}
 
 // Raisons « urgentes » : une action explicite de l'utilisateur, à appliquer sans délai de regroupement.
 // Les autres (`edit` : enregistrement d'une création, modification de playlist…) sont regroupées par le Pi.
-export const URGENT_REASONS = new Set(['show', 'refresh', 'calibration', 'margins'])
+export const URGENT_REASONS = new Set(['show', 'refresh', 'calibration', 'margins', 'status'])
 export const reasonOf = (deviceId) => reasons.get(deviceId) ?? 'edit'
 
 export function notify(deviceIds, reason = 'edit') {

@@ -20,5 +20,11 @@ RestartSec=15
 WantedBy=multi-user.target
 UNIT
 sudo systemctl daemon-reload
-sudo systemctl enable --now eink-client
-systemctl --no-pager --lines=5 status eink-client || true
+if [ "${NO_START:-}" = 1 ]; then
+  # Pas de HAT branché pour l'instant : le service démarrera au prochain démarrage du Pi.
+  sudo systemctl enable eink-client
+  echo "Service activé, non démarré (NO_START=1)."
+else
+  sudo systemctl enable --now eink-client
+  systemctl --no-pager --lines=5 status eink-client || true
+fi

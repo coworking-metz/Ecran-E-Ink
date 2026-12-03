@@ -46,6 +46,12 @@ export default function ScreensAdmin({ focusId = null }) {
                 <button className="danger" onClick={() => remove(d)}>Supprimer</button>
               </div>
               <span className={`status ${d.online ? 'on' : ''}`}>{d.online ? '● en ligne' : '○ hors ligne'} · dernier passage : {seen(d.last_seen)}</span>
+              <div className="row">
+                <button disabled={d.status_pending || !d.online} onClick={() => run(() => api.statusScreen(d.id))}
+                  title="L'écran affiche son récapitulatif (réseau, IP, disque, alimentation…) 30 s, puis reprend les slides">
+                  {d.status_pending ? 'Récapitulatif en attente…' : 'Afficher le récapitulatif de la situation'}
+                </button>
+              </div>
               <div className="form">
                 <label>Vérifie les modifications toutes les
                   <select value={d.refresh_seconds} onChange={(e) => setRefresh(d, e.target.value)}>

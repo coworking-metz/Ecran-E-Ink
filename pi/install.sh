@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installation sur le Raspberry Pi Zero W (Raspberry Pi OS Lite 32 bits, Trixie).
+# Installation sur le Raspberry Pi (Zero W ou 4 testés ; Raspberry Pi OS Lite 32 bits, Trixie).
 # À lancer sur le Pi par l'utilisateur normal (sudo demandé pour apt et raspi-config) : ./install.sh
 # Idempotent. Crée ~/eink-pi/venv (avec les paquets système : Pillow, RPi.GPIO) et y installe le pilote IT8951.
 set -euo pipefail

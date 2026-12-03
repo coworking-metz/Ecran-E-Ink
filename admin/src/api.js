@@ -46,6 +46,7 @@ export const api = {
   createDevice: (data) => req('POST', '/api/devices', data),
   patchDevice: (id, data) => req('PATCH', `/api/devices/${id}`, data),
   deleteDevice: (id) => req('DELETE', `/api/devices/${id}`),
+  statusScreen: (id) => req('POST', `/api/devices/${id}/status-screen`),
   refreshDevice: (id) => req('POST', `/api/devices/${id}/refresh`),
   showSlide: (id) => req('POST', `/api/slides/${id}/show`),
   settings: () => req('GET', '/api/settings'),

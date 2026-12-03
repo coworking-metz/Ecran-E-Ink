@@ -28,7 +28,7 @@ server/   Fastify 5 + node:sqlite (intégré à Node 22) + sharp ; données dans
 admin/    Vite + React 18 + react-konva ; build dans admin/dist servi par le serveur
 brand/images/   visuels de la charte rognés (logos, icône, ninja, fond fresque), semés dans la bibliothèque au démarrage
 scripts/import-brand.mjs   réimporte visuels + polices depuis le dossier Communication du coworking
-pi/       (vide) client Python + install.sh + service systemd : À FAIRE
+pi/       client Python (client.py), install.sh, install-service.sh, bootscreen.py (écran de situation), flash-sd.sh (prépare une carte SD), card-journal.sh (lit les traces d'une carte) : voir pi/README.md
 ```
 Commandes : `npm install` ; `npm run dev` (serveur + Vite :5173 avec proxy) ; `npm run build` ; `npm start`.
 Config : copier `.env.example` en `.env`. Le port se règle avec `EINK_PORT` (et non `PORT`, trop souvent déjà défini dans le shell) ; le proxy Vite lit le même `.env`.
@@ -42,6 +42,10 @@ Pi (Bearer = token du device) : `GET /api/device/current` → `{hash, image_url,
 - `GET /api/device/current?wait=<s>&v=<version>&shown=<hash>` : le serveur retient la réponse jusqu'à un changement du dashboard (le hub réveille les écrans concernés), la fin du créneau du slide en cours, ou `wait` s (45 max : Cloudflare coupe à 100 s). Sans `v`, ou avec une version périmée (autre `bootId` après un redémarrage), réponse immédiate. Les anciens clients (sans `wait`) gardent `next_check_seconds`.
 - État en mémoire : un seul process serveur (pm2 en mode fork). `shown` = hash de ce que le Pi affiche, visible dans la page Écrans (en ligne, « affiche : … »).
 - Client (`pi/client.py`) : regroupe les modifications rapprochées (`settle_seconds`) et espace les rafraîchissements (`min_redraw_gap_seconds`, usure de la dalle) ; sort tout de suite sur SIGTERM. Testé contre le vrai serveur avec un faux pilote (`pi/tests/fake`, `server/test/pi-client.test.js`, ignoré sans Python + Pillow).
+
+### Écran de situation (`pi/bootscreen.py`)
+- Récapitulatif dessiné par le Pi (Pillow) : réseau (Wi-Fi, IP, passerelle, DNS, API et jeton), dalle (IT8951, SPI), système (modèle, heure/NTP, température, mémoire, disque, alimentation `get_throttled`). Le délai avant les slides (30 s) est écrit sur l'écran ; le jeton n'y figure jamais.
+- Affiché **une fois par démarrage du Pi** (`boot_id` dans `state.json`, config `boot_screen_seconds`, 0 = jamais) puis **à la demande** : bouton « Afficher le récapitulatif de la situation » dans Options → Écrans (`POST /api/devices/:id/status-screen`, compteur `status_nonce`, confirmation `snonce` → `status_pending`). `client.py --status` imprime le même rapport sans toucher à la dalle.
 
 ### Calibrage du passe-partout (`server/src/screen.js`)
 - Réglage global `margins` (px haut/droite/bas/gauche, 0–200) dans la section **Calibrage de l'écran** de la page **Options**. Le **canvas des slides = écran moins les marges** ; les créations sont stockées à cette taille et le serveur les **centre dans un cadre noir 1200×825 à la livraison** (`composeFinal`), donc un changement de marges s'applique tout de suite à tous les slides sans les ré-enregistrer (au besoin un slide d'une autre taille est étiré dans la zone utile).
