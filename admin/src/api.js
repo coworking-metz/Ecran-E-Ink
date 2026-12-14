@@ -42,6 +42,9 @@ export const api = {
     return req('POST', '/api/assets', f)
   },
   deleteAsset: (id) => req('DELETE', `/api/assets/${id}`),
+  patchAsset: (id, data) => req('PATCH', `/api/assets/${id}`, data),
+  features: () => req('GET', '/api/features'),
+  generateSlide: (data) => req('POST', '/api/slides/generate', data),
   devices: () => req('GET', '/api/devices'),
   createDevice: (data) => req('POST', '/api/devices', data),
   patchDevice: (id, data) => req('PATCH', `/api/devices/${id}`, data),

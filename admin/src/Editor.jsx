@@ -101,6 +101,7 @@ export default function Editor({ id, templateMode = false }) {
   const [lockedName, setLockedName] = useState(null) // template ouvert hors de la liste dédiée : lecture seule
   const [selectedId, setSelectedId] = useState(null)
   const [assets, setAssets] = useState([])
+  const [descEdit, setDescEdit] = useState(null) // description d'image en cours d'édition : { id, text }
   const [devices, setDevices] = useState([])
   const [dirty, setDirty] = useState(false)
   const [status, setStatus] = useState('')
@@ -284,9 +285,18 @@ export default function Editor({ id, templateMode = false }) {
   const brandAssets = assets.filter((a) => a.brand_key)
   const myAssets = assets.filter((a) => !a.brand_key)
 
+  // Description d'une image : lue par Marie-Poule (génération par consignes) pour choisir un visuel.
+  const saveDesc = async () => {
+    const a = await api.patchAsset(descEdit.id, { description: descEdit.text })
+    setAssets((x) => x.map((i) => (i.id === a.id ? a : i)))
+    setDescEdit(null)
+  }
+
   const AssetTile = ({ a }) => (
-    <div className="asset" title={a.brand_key ?? a.filename}>
+    <div className="asset" title={[a.brand_key ?? a.filename, a.description].filter(Boolean).join(' — ')}>
       <img src={assetUrl(a.id)} alt={a.filename} onClick={() => addImage(a)} />
+      <button className="edit" title="Décrire cette image (pour Marie-Poule)" onClick={() => setDescEdit({ id: a.id, text: a.description ?? '' })}>✎</button>
+      {!a.description && !a.brand_key && <span className="nodesc" title="Sans description, Marie-Poule ne connaît que le nom du fichier">sans description</span>}
       {a.brand_key
         ? <span className="brand">charte</span>
         : <button className="x" onClick={async () => { if (confirm('Supprimer cette image de la bibliothèque ?')) { await api.deleteAsset(a.id); setAssets((x) => x.filter((i) => i.id !== a.id)) } }}>×</button>}
@@ -356,6 +366,18 @@ export default function Editor({ id, templateMode = false }) {
             {myAssets.length === 0 && <p className="muted">Aucune image importée.</p>}
             {myAssets.map((a) => <AssetTile key={a.id} a={a} />)}
           </div>
+
+          {descEdit && (
+            <div className="desc-editor">
+              <strong>Description de « {assets.find((a) => a.id === descEdit.id)?.filename} »</strong>
+              <textarea rows={4} maxLength={500} autoFocus value={descEdit.text} placeholder="Ce que montre l'image, son fond (transparent ?), quand l'utiliser. Lue par Marie-Poule."
+                onChange={(e) => setDescEdit({ ...descEdit, text: e.target.value })} />
+              <div className="row">
+                <button className="primary" onClick={saveDesc}>Enregistrer</button>
+                <button onClick={() => setDescEdit(null)}>Annuler</button>
+              </div>
+            </div>
+          )}
 
           <h3>Calques</h3>
           <ul className="layers">

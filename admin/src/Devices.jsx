@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from './api.js'
 import Menu from './Menu.jsx'
 import Playlist from './Playlist.jsx'
+import GenerateDialog from './GenerateDialog.jsx'
 
 // Page d'accueil : les écrans et leur playlist. Les réglages d'un écran (nom, token, suppression, création) sont dans Options → Écrans.
 export default function Devices() {
@@ -12,6 +13,9 @@ export default function Devices() {
   useEffect(() => { load() }, [])
   // Rafraîchit l'état des écrans (en ligne, ce qu'ils affichent, accusés de réception) sans recharger la page.
   useEffect(() => { const t = setInterval(load, 5000); return () => clearInterval(t) }, [])
+  const [features, setFeatures] = useState({ mariepoule: false })
+  useEffect(() => { api.features().then(setFeatures).catch(() => {}) }, [])
+  const [generateFor, setGenerateFor] = useState(null) // écran pour lequel la fenêtre « Créer avec des consignes » est ouverte
   const [notice, setNotice] = useState({})
   const say = (id, message) => setNotice((n) => ({ ...n, [id]: message }))
 
@@ -56,22 +60,33 @@ export default function Devices() {
                     {notice[d.id] && <span className="error">{notice[d.id]}</span>}
                   </div>
                   <div className="device-actions">
-                    <Menu label="+ Ajouter un slide" ariaLabel="Ajouter un slide à la playlist de cet écran" buttonClassName="primary">
-                      {(close) => (
-                        <>
-                          <div className="menu-label">Slides existants</div>
-                          {usable.length === 0 && <div className="menu-empty muted">Tous les slides sont déjà dans la playlist.</div>}
-                          {usable.map((c) => (
-                            <button key={c.id} role="menuitem" onClick={() => { close(); addExisting(d, c) }}>
-                              {c.name}{c.png_hash ? '' : <span className="muted"> (pas encore enregistré)</span>}
-                            </button>
-                          ))}
-                          <div className="menu-sep" role="separator" />
-                          <button role="menuitem" onClick={() => { close(); addNew(d) }}>＋ Nouveau slide vierge</button>
-                          <button role="menuitem" onClick={() => { close(); location.hash = '#/creations' }}>Choisir parmi les templates…</button>
-                        </>
-                      )}
-                    </Menu>
+                    <div className="split">
+                      <Menu label="+ Ajouter un slide" ariaLabel="Ajouter un slide à la playlist de cet écran" buttonClassName="primary">
+                        {(close) => (
+                          <>
+                            <div className="menu-label">Slides existants</div>
+                            {usable.length === 0 && <div className="menu-empty muted">Tous les slides sont déjà dans la playlist.</div>}
+                            {usable.map((c) => (
+                              <button key={c.id} role="menuitem" onClick={() => { close(); addExisting(d, c) }}>
+                                {c.name}{c.png_hash ? '' : <span className="muted"> (pas encore enregistré)</span>}
+                              </button>
+                            ))}
+                            <div className="menu-sep" role="separator" />
+                            <button role="menuitem" onClick={() => { close(); addNew(d) }}>＋ Nouveau slide vierge</button>
+                            <button role="menuitem" onClick={() => { close(); location.hash = '#/creations' }}>Choisir parmi les templates…</button>
+                          </>
+                        )}
+                      </Menu>
+                      <Menu label="▾" ariaLabel="Autres façons de créer un slide" buttonClassName="primary split-chevron">
+                        {(close) => (
+                          <button role="menuitem" disabled={!features.mariepoule}
+                            title={features.mariepoule ? 'Marie-Poule rédige le slide à partir de tes consignes' : "Marie-Poule n'est pas configurée sur ce serveur"}
+                            onClick={() => { close(); setGenerateFor(d) }}>
+                            ✨ Créer avec des consignes{!features.mariepoule && <span className="muted"> (non configuré)</span>}
+                          </button>
+                        )}
+                      </Menu>
+                    </div>
                     <Menu label="⋯" ariaLabel="Plus d'actions" buttonClassName="menu-button">
                       {(close) => (
                         <>
@@ -92,6 +107,7 @@ export default function Devices() {
           })}
         </div>
       )}
+      {generateFor && <GenerateDialog device={generateFor} onClose={() => setGenerateFor(null)} />}
     </>
   )
 }

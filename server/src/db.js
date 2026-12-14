@@ -52,6 +52,7 @@ addColumn('creations', 'is_template', 'INTEGER NOT NULL DEFAULT 0')
 addColumn('creations', 'template_key', 'TEXT')
 addColumn('creations', 'template_hash', 'TEXT') // empreinte de la scène livrée : sert à savoir si l'utilisateur a modifié le template
 addColumn('assets', 'brand_key', 'TEXT')
+addColumn('assets', 'description', 'TEXT') // lue par Marie-Poule pour choisir un visuel (génération par consignes)
 addColumn('devices', 'shown_hash', 'TEXT') // empreinte de l'image que l'écran dit afficher (rapportée par le Pi)
 addColumn('devices', 'shown_at', 'TEXT')
 addColumn('devices', 'refresh_nonce', 'INTEGER NOT NULL DEFAULT 0') // incrémenté par « forcer le rafraîchissement »

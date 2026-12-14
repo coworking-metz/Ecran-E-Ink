@@ -4,6 +4,10 @@
 //   exemples de routes : /creations   /devices   /settings   /editor/3
 // --seed demo          crée un écran avec une playlist d'exemple (slides actifs, à venir, terminé, désactivé)
 // --seed margins       applique des marges de passe-partout d'exemple (page Options, section Calibrage, canvas réduit de l'éditeur)
+// --seed generate     génère un slide avec le VRAI Marie-Poule (MARIEPOULE_TOKEN, consignes dans TRY_INSTRUCTIONS ; lancer avec
+//                      node --env-file=.env scripts/screenshot.mjs /editor/15 out.png --seed generate : le 1er slide créé a l'id 15)
+// --click "a|b"       clique, dans l'ordre, sur le 1er bouton/menu dont le texte ou le libellé contient a, puis b (ouvrir un menu, une fenêtre)
+// --fill "texte"      remplit le premier champ texte multiligne visible (après les clics)
 // --copy-previews dir  copie les PNG des templates générées par la page Créations (attendre assez longtemps)
 // Chrome : variable CHROME, sinon google-chrome / chromium détectés dans le PATH. Build préalable : npm run build.
 import { spawn, execFileSync } from 'node:child_process'
@@ -28,6 +32,15 @@ const PASSWORD = 'screenshot'
 const auth = { Authorization: `Bearer ${PASSWORD}`, 'Content-Type': 'application/json' }
 
 const seeds = {
+  async generate(base) {
+    const instructions = process.env.TRY_INSTRUCTIONS
+    if (!instructions) throw new Error('TRY_INSTRUCTIONS : consignes à envoyer à Marie-Poule')
+    const t = Date.now()
+    const r = await fetch(base + '/api/slides/generate', { method: 'POST', headers: auth, body: JSON.stringify({ instructions }) })
+    const body = await r.json()
+    console.log(`génération : HTTP ${r.status} en ${Date.now() - t} ms`, JSON.stringify(body))
+    if (!r.ok) throw new Error(body.error)
+  },
   async margins(base) {
     await fetch(base + '/api/settings', { method: 'PUT', headers: auth, body: JSON.stringify({ margins: { top: 18, right: 36, bottom: 24, left: 30 } }) })
   },
@@ -53,7 +66,7 @@ const seeds = {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const srv = await startServer({ ADMIN_PASSWORD: PASSWORD })
+const srv = await startServer({ ADMIN_PASSWORD: PASSWORD, ...(process.env.MARIEPOULE_TOKEN ? { MARIEPOULE_TOKEN: process.env.MARIEPOULE_TOKEN, MARIEPOULE_URL: process.env.MARIEPOULE_URL ?? '' } : {}) })
 const profile = mkdtempSync(join(tmpdir(), 'eink-chrome-'))
 const debugPort = 9300 + Math.floor(Math.random() * 500)
 let chrome
@@ -84,6 +97,24 @@ try {
   // Query différente = vraie navigation (et non simple changement de hash) : l'app repart de zéro, connectée.
   await send('Page.navigate', { url: `${srv.base}/?capture=1#${route}` })
   await sleep(waitMs)
+  for (const label of (opt('click', '') || '').split('|').filter(Boolean)) {
+    const r = await send('Runtime.evaluate', { returnByValue: true, expression: `(() => {
+      const t = ${JSON.stringify(label)}
+      const el = [...document.querySelectorAll('button, a, [role=menuitem]')].find((e) => (e.textContent + ' ' + (e.getAttribute('aria-label') || '')).includes(t) && !e.disabled)
+      if (!el) return false
+      el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); el.click(); return true
+    })()` })
+    if (!r.result?.value) throw new Error(`--click : « ${label} » introuvable`)
+    await sleep(400)
+  }
+  if (opt('fill')) {
+    await send('Runtime.evaluate', { expression: `(() => {
+      const ta = document.querySelector('textarea')
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, ${JSON.stringify(opt('fill'))})
+      ta.dispatchEvent(new Event('input', { bubbles: true }))
+    })()` })
+    await sleep(300)
+  }
   const shot = await send('Page.captureScreenshot', { format: 'png' })
   writeFileSync(out, Buffer.from(shot.data, 'base64'))
   console.log(`capture : ${out} (${width}x${height}, route ${route})`)

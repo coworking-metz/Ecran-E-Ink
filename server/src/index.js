@@ -12,6 +12,8 @@ import { schedule, nextCheckSeconds, offsetToShow, MIN_SLIDE_SECONDS } from './p
 import { notify, waitForChange, versionOf, reasonOf, URGENT_REASONS } from './hub.js'
 import { parseMargins, canvasSize, finalHash, composeFinal, calibrationStart, calibrationStop, calibrationRemainingMs, calibrationHash, calibrationImage } from './screen.js'
 import { seedBrand } from './brand.js'
+import { generate, fillTemplateScene, mariePouleConfigured, GenerateError } from './mariepoule.js'
+import { TEMPLATES, MORE_TEMPLATES } from './templates.js'
 import { registerAuth, sessionUser, SSO_ENABLED, SSO_PARTIAL } from './auth.js'
 
 const PORT = Number(process.env.EINK_PORT || 3000)
@@ -155,6 +157,15 @@ app.post('/api/assets', { preHandler: adminOnly }, async (req, reply) => {
     .run(file.filename, meta.width, meta.height)
   await writeFile(join(ASSETS_DIR, `${info.lastInsertRowid}.png`), out)
   return db.prepare('SELECT * FROM assets WHERE id = ?').get(info.lastInsertRowid)
+})
+
+// Description d'une image : c'est ce que lit Marie-Poule pour choisir un visuel (elle ne voit pas les pixels).
+app.patch('/api/assets/:id', { preHandler: adminOnly }, async (req, reply) => {
+  if (!db.prepare('SELECT 1 FROM assets WHERE id = ?').get(req.params.id)) return reply.code(404).send({ error: 'image introuvable' })
+  const d = req.body?.description
+  if (d !== null && typeof d !== 'string') return reply.code(400).send({ error: 'description : une chaîne est attendue' })
+  db.prepare('UPDATE assets SET description = ? WHERE id = ?').run(d?.trim().slice(0, 500) || null, req.params.id)
+  return db.prepare('SELECT * FROM assets WHERE id = ?').get(req.params.id)
 })
 
 app.delete('/api/assets/:id', { preHandler: adminOnly }, async (req, reply) => {
@@ -312,6 +323,53 @@ app.post('/api/devices/:id/slides', { preHandler: adminOnly }, async (req, reply
     .run(device.id, b.creation_id, pos, f.value.duration_seconds, f.value.starts_at, f.value.ends_at, f.value.enabled)
   notify([device.id])
   return db.prepare('SELECT * FROM playlist_items WHERE id = ?').get(info.lastInsertRowid)
+})
+
+// ---------- génération d'un slide par consignes (Marie-Poule) ----------
+app.get('/api/features', { preHandler: adminOnly }, async () => ({ mariepoule: mariePouleConfigured() }))
+
+const TEMPLATE_ABOUT = Object.fromEntries([...TEMPLATES, ...MORE_TEMPLATES].map((t) => [t.key, t.about ?? '']))
+let generating = false // une génération à la fois : un appel dure plusieurs secondes et coûte des tokens
+
+app.post('/api/slides/generate', { preHandler: adminOnly }, async (req, reply) => {
+  if (!mariePouleConfigured()) return reply.code(503).send({ error: "Marie-Poule n'est pas configurée sur ce serveur." })
+  const b = req.body ?? {}
+  const instructions = typeof b.instructions === 'string' ? b.instructions.trim() : ''
+  if (!instructions) return reply.code(400).send({ error: 'Écris tes consignes.' })
+  if (instructions.length > 5000) return reply.code(400).send({ error: 'Consignes trop longues (5000 caractères au maximum).' })
+  const device = b.device_id == null ? null : db.prepare('SELECT * FROM devices WHERE id = ?').get(b.device_id)
+  if (b.device_id != null && !device) return reply.code(404).send({ error: 'écran introuvable' })
+  if (generating) return reply.code(429).send({ error: 'Une génération est déjà en cours, patiente quelques secondes.' })
+  generating = true
+  try {
+    const canvas = canvasSize(device?.width ?? DEFAULT_W, device?.height ?? DEFAULT_H, getSettings().margins)
+    const assets = db.prepare('SELECT id, filename, width, height, brand_key, description FROM assets ORDER BY (brand_key IS NULL), id').all()
+      .map((a) => ({ ...a, key: a.brand_key ?? `image-${a.id}` }))
+    const templates = db.prepare('SELECT id, name, scene, template_key FROM creations WHERE is_template = 1 ORDER BY id').all()
+      .map((c) => ({ key: c.template_key ?? `template-${c.id}`, name: c.name, about: TEMPLATE_ABOUT[c.template_key] ?? '', scene: JSON.parse(c.scene) }))
+      .map((t) => ({ ...t, fields: t.scene.form?.fields ?? [] }))
+      .filter((t) => t.fields.length > 0)
+    const today = new Date().toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) +
+      ` (${new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })})`
+    const { plan, tokens, attempts } = await generate({ instructions, depth: b.depth === 'auto' ? 'auto' : 'base', ctx: { canvas, assets, templates, today } })
+    // Les consignes ne sont pas journalisées (Marie-Poule ne conserve rien non plus) : seulement l'usage.
+    req.log.info({ mode: plan.mode, template: plan.template?.key, attempts, tokens }, 'slide généré par Marie-Poule')
+    const scene = plan.mode === 'template' ? fillTemplateScene(plan.template.scene, plan.values) : plan.scene
+    // Pas d'image (png_hash vide) : le slide reste inactif dans la playlist tant qu'il n'est pas enregistré depuis l'éditeur.
+    const info = db.prepare('INSERT INTO creations (name, scene, is_template) VALUES (?, ?, 0)').run(plan.name, JSON.stringify(scene))
+    const creationId = Number(info.lastInsertRowid)
+    if (device) {
+      const pos = db.prepare('SELECT COALESCE(MAX(position) + 1, 0) AS p FROM playlist_items WHERE device_id = ?').get(device.id).p
+      db.prepare('INSERT INTO playlist_items (device_id, creation_id, position, enabled) VALUES (?, ?, ?, 1)').run(device.id, creationId, pos)
+      notify([device.id])
+    }
+    return { creation_id: creationId, name: plan.name, mode: plan.mode, template: plan.template?.key ?? null }
+  } catch (e) {
+    if (e instanceof GenerateError) return reply.code(e.status).send({ error: e.message })
+    throw e
+  } finally {
+    generating = false
+  }
 })
 
 app.patch('/api/slides/:id', { preHandler: adminOnly }, async (req, reply) => {

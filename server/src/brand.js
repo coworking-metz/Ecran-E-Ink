@@ -6,6 +6,19 @@ import { fileURLToPath } from 'node:url'
 import { db, ASSETS_DIR, CREATIONS_DIR } from './db.js'
 import { TEMPLATES, MORE_TEMPLATES, W, H, makeBuilder } from './templates.js'
 
+// Description des visuels de la charte, lue par Marie-Poule (elle ne voit pas les pixels). Posée une seule fois :
+// une description modifiée ensuite dans la bibliothèque n'est jamais écrasée.
+const BRAND_DESCRIPTIONS = {
+  'fond-fresque': 'Fond plein écran 1200×825 : fresque vert-bleu très sombre avec des feuilles tropicales roses et vertes dans les coins. Le centre est vide : y poser du texte clair.',
+  icone: 'Icône seule : poule blanche dans une bulle de BD jaune. Fond transparent, sans texte.',
+  'logo-horizontal': 'Logo horizontal : icône poule ronde jaune à gauche, « le poulailler COWORKING METZ » en noir à droite. Fond transparent, à poser sur fond clair.',
+  'logo-vertical': 'Logo vertical : icône poule jaune au-dessus de « le poulailler COWORKING METZ » en noir. Fond transparent, à poser sur fond clair.',
+  'logo-vertical-blanc': 'Logo vertical : icône poule jaune au-dessus de « le poulailler COWORKING METZ » en blanc. Fond transparent, à poser sur fond SOMBRE uniquement.',
+  ninja: 'Mascotte : poule ninja jaune, masque noir et sabre. Fond transparent, ton humoristique (consignes, rappels amusants).',
+  typo: 'Texte « le poulailler COWORKING METZ » en noir, sans icône. Fond transparent, à poser sur fond clair.',
+  'typo-blanc': 'Texte « le poulailler COWORKING METZ » en blanc, sans icône. Fond transparent, à poser sur fond SOMBRE uniquement.',
+}
+
 const BRAND_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'brand', 'images')
 
 // Idempotent : n'ajoute que ce qui manque, ne réécrit jamais un template déjà modifié.
@@ -18,6 +31,10 @@ export async function seedBrand(log = console) {
     const info = db.prepare('INSERT INTO assets (filename, width, height, brand_key) VALUES (?, ?, ?, ?)').run(f, meta.width, meta.height, key)
     await copyFile(join(BRAND_DIR, f), join(ASSETS_DIR, `${info.lastInsertRowid}.png`))
     log.info(`brand: asset ${key} importé`)
+  }
+
+  for (const [key, description] of Object.entries(BRAND_DESCRIPTIONS)) {
+    db.prepare('UPDATE assets SET description = ? WHERE brand_key = ? AND description IS NULL').run(description, key)
   }
 
   const assets = Object.fromEntries(

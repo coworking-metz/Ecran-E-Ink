@@ -86,6 +86,7 @@ const eventLayout = (b, d) => {
 export const TEMPLATES = [
   {
     key: 'accueil',
+    about: "Écran d'accueil : un grand titre de bienvenue et une phrase d'accueil, sur fond fresque.",
     name: 'Accueil — Bienvenue',
     build(b) {
       b.form([text('headline', 'Titre', 'Lorem ipsum !'), text('tagline', 'Phrase d’accueil', 'Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do')])
@@ -98,6 +99,7 @@ export const TEMPLATES = [
   },
   {
     key: 'evenement',
+    about: "Annonce d'un événement ponctuel : titre, description, date, heure, lieu et une 3e ligne libre (quoi, qui, combien…). Fond clair avec logo.",
     name: 'Événement',
     build: (b) =>
       eventLayout(b, {
@@ -109,6 +111,7 @@ export const TEMPLATES = [
   },
   {
     key: 'petit-dej',
+    about: 'Même mise en page que « evenement », préremplie pour le petit déjeuner mensuel du coworking.',
     name: 'Petit déjeuner du coworking',
     build: (b) =>
       eventLayout(b, {
@@ -120,6 +123,7 @@ export const TEMPLATES = [
   },
   {
     key: 'annonce-sombre',
+    about: "Annonce courte (titre + message) sur fond sombre : information générale, avertissement, changement d'horaires.",
     name: 'Annonce (fond sombre)',
     build(b) {
       b.form([text('title', 'Titre', 'Lorem ipsum dolor'), text('message', 'Message', 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore.', 'textarea')])
@@ -133,6 +137,7 @@ export const TEMPLATES = [
   },
   {
     key: 'infos-pratiques',
+    about: 'Infos pratiques permanentes : Wi-Fi (réseau, mot de passe), horaires, aide.',
     name: 'Infos pratiques (Wi-Fi, horaires)',
     build(b) {
       b.form([
@@ -160,6 +165,7 @@ export const TEMPLATES = [
   },
   {
     key: 'agenda',
+    about: "Agenda de la semaine : un titre et jusqu'à 4 rendez-vous (date, titre, sous-titre).",
     name: 'Agenda de la semaine',
     build(b) {
       const sample = [['2026-11-30', 'Lorem ipsum dolor sit amet', 'Consectetur adipiscing elit sed'], ['2026-12-02', 'Sed do eiusmod tempor', 'Incididunt ut labore et dolore'], ['2026-12-03', 'Ut enim ad minim veniam', 'Quis nostrud exercitation'], ['2026-12-04', 'Duis aute irure dolor', 'In reprehenderit in voluptate']]
@@ -186,6 +192,7 @@ export const TEMPLATES = [
   },
   {
     key: 'citation-fresque',
+    about: "Un message court en script sur fond fresque (citation, mot d'ambiance, vœux).",
     name: 'Message sur fresque',
     build(b) {
       b.form([text('message', 'Message', 'Lorem ipsum dolor sit amet', 'textarea')])
@@ -197,6 +204,7 @@ export const TEMPLATES = [
   },
   {
     key: 'avis-de-recherche',
+    about: "Avis de recherche d'un objet perdu ou trouvé : objet, quand, contact.",
     name: 'Avis de recherche (objet perdu)',
     build(b) {
       b.form([
@@ -217,6 +225,7 @@ export const TEMPLATES = [
   },
   {
     key: 'logo-veille',
+    about: 'Logo plein écran de veille : aucun champ, rien à remplir.',
     name: 'Logo plein écran (veille)',
     build(b) {
       b.rect(0, 0, W, H, C.ink)
@@ -235,6 +244,7 @@ const footer = (b) => b.text('LE POULAILLER · COWORKING METZ', 70, 772, 1060, {
 export const MORE_TEMPLATES = [
   {
     key: 'consigne',
+    about: 'Consigne du lieu : un titre et 3 règles courtes (rappels de savoir-vivre, avec la mascotte).',
     name: 'Consigne du lieu (3 règles)',
     build(b) {
       b.form([
@@ -253,6 +263,7 @@ export const MORE_TEMPLATES = [
   },
   {
     key: 'qr-action',
+    about: "Appel à l'action avec QR code : titre, 3 puces et l'adresse du QR (app, Signal, inscription…).",
     name: 'QR code d’action (app, Signal, inscription…)',
     build(b) {
       b.form([
@@ -277,6 +288,7 @@ export const MORE_TEMPLATES = [
   },
   {
     key: 'bbq',
+    about: 'Événement convivial avec participation financière : date, heure, lieu, menu, prix, accroche.',
     name: 'BBQ / événement avec participation',
     build(b) {
       b.form([
@@ -306,6 +318,7 @@ export const MORE_TEMPLATES = [
   },
   {
     key: 'journee-collective',
+    about: "Journée collective (ménage, Noël…) : date, heure, programme en 3 points, note et QR code d'inscription.",
     name: 'Journée collective (ménage, Noël…) + QR',
     build(b) {
       b.form([
@@ -333,6 +346,7 @@ export const MORE_TEMPLATES = [
   },
   {
     key: 'merci',
+    about: 'Remerciement ou bravo à une personne : son nom et un message.',
     name: 'Merci / bravo',
     build(b) {
       b.form([
