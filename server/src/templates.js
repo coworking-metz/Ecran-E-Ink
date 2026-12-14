@@ -346,16 +346,17 @@ export const MORE_TEMPLATES = [
   },
   {
     key: 'merci',
-    about: 'Remerciement ou bravo à une personne : son nom et un message.',
+    about: 'Remerciement ou félicitations à une personne : un mot en grand (Merci, Bravo, Félicitations…), son nom et un message.',
     name: 'Merci / bravo',
     build(b) {
       b.form([
+        text('headline', 'Mot en grand', 'Merci'),
         text('name', 'Prénom ou équipe', 'Lorem ipsum'),
         text('message', 'Message', 'Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do.', 'textarea'),
       ])
       b.rect(0, 0, W, H, C.cream)
       b.image('icone', 80, 160, { h: 480 })
-      b.text('MERCI', 620, 150, 520, { size: 150, font: F.display, align: 'left' })
+      b.text('MERCI', 620, 150, 520, { size: 150, font: F.display, align: 'left', bind: bind('{headline}', true), fit: { lines: 1, min: 60 } })
       b.text('', 620, 330, 520, { size: 80, font: F.title, bind: bind('{name} !', true), fit: { lines: 1, min: 36 } })
       b.text('', 620, 450, 520, { size: 40, bind: bind('{message}', true), fit: { lines: 4, min: 24 } })
       b.text('LE POULAILLER · COWORKING METZ', 70, 772, 1060, { size: 22, fill: '#8a8f8d' })
